@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>n8n Prozessberater - KI-gestützt</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0E53BB;
+            --primary-light: #7BC9E0;
+            --primary-dark: #0a3d8f;
+            --secondary: #7BC9E0;
+            --accent: #7BC9E0;
+            --success: #10b981;
+            --background: #ffffff;
+            --surface: #f8f9fa;
+            --surface-light: #ffffff;
+            --text: #000000;
+            --text-muted: #666666;
+            --border: #e0e0e0;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .logo img {
+            width: 60px;
+            height: 60px;
+        }
+
+        .logo h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .header p {
+            font-size: 1.125rem;
+            color: var(--text-muted);
+        }
+
+        .survey-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 3rem;
+            margin-bottom: 2rem;
+        }
+
+        .section {
+            margin-bottom: 3rem;
+        }
+
+        .section:last-child {
+            margin-bottom: 0;
+        }
+
+        .section-number {
+            display: inline-block;
+            width: 32px;
+            height: 32px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 32px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-right: 0.75rem;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .section-header h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .help-text {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+            font-style: italic;
+        }
+
+        .examples {
+            font-size: 0.8125rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            padding-left: 1rem;
+        }
+
+        .examples::before {
+            content: "Beispiele: ";
+            font-weight: 600;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+            font-size: 0.9375rem;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            background: var(--surface-light);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 0.9375rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        textarea.tall {
+            min-height: 150px;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .submit-section {
+            text-align: center;
+            margin-top: 3rem;
+        }
+
+        .results-container {
+            display: none;
+        }
+
+        .results-container.active {
+            display: block;
+        }
+
+        .result-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .result-card h2 {
+            font-size: 1.75rem;
+            margin-bottom: 1.5rem;
+            color: var(--text);
+        }
+
+        .result-card h3 {
+            font-size: 1.25rem;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            color: var(--primary-light);
+        }
+
+        .mermaid {
+            background: var(--surface-light);
+            padding: 2rem;
+            border-radius: 12px;
+            margin: 2rem 0;
+        }
+
+        .info-badge {
+            display: inline-block;
+            padding: 0.375rem 0.75rem;
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid var(--primary);
+            border-radius: 6px;
+            font-size: 0.875rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .export-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn-secondary {
+            background: var(--surface-light);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--surface);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .spinner {
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 2rem 1rem;
+            }
+
+            .survey-card {
+                padding: 2rem 1.5rem;
+            }
+
+            .logo h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <img src="https://kim.v-und-s.de/wp-content/uploads/2025/05/5440088f-4c1b-4e0c-96e7-b709b345b105.png" alt="Logo">
+                <h1>n8n Prozessberater</h1>
+            </div>
+            <p>KI-gestützte Prozessanalyse für Workflow-Automatisierung</p>
+        </div>
+
+        <form id="surveyForm">
+            <div class="survey-card">
+                <!-- Section 1: Titel -->
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-number">1</span>
+                        <h2>Titel</h2>
+                    </div>
+                    <label>Wie würden Sie Ihren Automatisierungsprozess nennen?</label>
+                    <input type="text" id="titel" name="titel" placeholder="z.B. Kundenanfragen-Routing" required>
+                </div>
+
+                <!-- Section 2: Kurzbeschreibung -->
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-number">2</span>
+                        <h2>Kurzbeschreibung</h2>
+                    </div>
+                    <label>Beschreiben Sie kurz, was automatisiert werden soll</label>
+                    <textarea id="beschreibung" name="beschreibung" placeholder="Beschreiben Sie in wenigen Sätzen, was Sie automatisieren möchten..." required></textarea>
+                    <div class="examples">Eingehende Kundenanfragen per E-Mail automatisch kategorisieren und an das richtige Team weiterleiten</div>
+                </div>
+
+                <!-- Section 3: Ziel / Nutzen -->
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-number">3</span>
+                        <h2>Ziel / Nutzen</h2>
+                    </div>
+                    <label>Was ist das Ziel dieser Automatisierung? Welches Problem löst sie?</label>
+                    <textarea id="ziel" name="ziel" placeholder="Welches Problem wird gelöst? Was wird verbessert?" required></textarea>
+                    <div class="examples">Reaktionszeit verkürzen, manuelle Arbeit reduzieren, Fehlerquote senken</div>
+                </div>
+
+                <!-- Section 4: Auslöser -->
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-number">4</span>
+                        <h2>Auslöser (Trigger)</h2>
+                    </div>
+                    <label>Wie und wann soll die Automatisierung starten?</label>
+                    <textarea id="trigger" name="trigger" placeholder="Was löst den Prozess aus?" required></textarea>
+                    <div class="examples">Neue E-Mail eingeht, täglich um 9 Uhr, Formular abgeschickt wird, neue Datei hochgeladen wird</div>
+                </div>
+
+                <!-- Section 5: Beteiligte Systeme -->
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-number">5</span>
+                        <h2>Beteiligte Systeme</h2>
+                    </div>
+                    <label>Welche Tools, Systeme oder Datenquellen sind beteiligt?</label>
+                    <textarea id="systeme" name="systeme" placeholder="Welche Systeme, Datenbanken, APIs, Tools werden genutzt?"></textarea>
+                    <div class="examples">Gmail, Slack, CRM-System, Google Sheets, Datenbank, REST API</div>
+                </div>
+
+                <!-- Section 6: Ablauf / Schritte -->
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-number">6</span>
+                        <h2>Ablauf / Schritte</h2>
+                    </div>
+                    <label>Beschreiben Sie den gewünschten Ablauf Schritt für Schritt</label>
+                    <div class="help-text">Was soll nacheinander passieren? Gibt es Wenn-Dann-Regeln oder Bedingungen?</div>
+                    <textarea id="ablauf" name="ablauf" class="tall" placeholder="Schritt 1: ...&#10;Schritt 2: ...&#10;WENN ... DANN ...&#10;Schritt 3: ..." required></textarea>
+                    <div class="examples">
+                        • Daten aus E-Mail extrahieren<br>
+                        • WENN Betrag > 1000€ DANN an Manager weiterleiten<br>
+                        • Eintrag in Datenbank erstellen<br>
+                        • Bestätigungs-E-Mail senden
+                    </div>
+                </div>
+
+                <!-- Section 7: Bedingungen / Entscheidungen -->
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-number">7</span>
+                        <h2>Bedingungen / Entscheidungen</h2>
+                    </div>
+                    <label>Gibt es Entscheidungspunkte oder Bedingungen im Prozess?</label>
+                    <div class="help-text">Welche Wenn-Dann-Regeln gibt es? Wann wird der Prozess unterschiedlich fortgeführt?</div>
+                    <textarea id="bedingungen" name="bedingungen" placeholder="Beschreiben Sie alle Bedingungen und was bei JA bzw. NEIN passieren soll..."></textarea>
+                    <div class="examples">
+                        • WENN Betrag > 1000€ DANN an Manager weiterleiten, SONST direkt verarbeiten<br>
+                        • WENN Priorität = "Hoch" DANN sofort bearbeiten, SONST in Warteschlange<br>
+                        • WENN Kunde = Bestandskunde DANN automatisch genehmigen, SONST manuelle Prüfung
+                    </div>
+                </div>
+
+                <!-- Section 8: Ergebnis / Output -->
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-number">8</span>
+                        <h2>Ergebnis / Output</h2>
+                    </div>
+                    <label>Was soll am Ende rauskommen? Wer oder was erhält das Ergebnis?</label>
+                    <textarea id="output" name="output" placeholder="Was passiert am Ende? Wer bekommt was?" required></textarea>
+                    <div class="examples">E-Mail an Kunden, Eintrag in CRM, Slack-Nachricht an Team, PDF-Report erstellen</div>
+                </div>
+
+                <!-- Section 9: Datensensibilität / DSGVO -->
+                <div class="section">
+                    <div class="section-header">
+                        <span class="section-number">9</span>
+                        <h2>Daten & Datenschutz</h2>
+                    </div>
+                    <label>Mit welcher Art von Daten arbeitet dieser Prozess?</label>
+                    <div class="help-text">Werden personenbezogene Daten verarbeitet? Ist DSGVO-Compliance relevant?</div>
+                    <textarea id="datenschutz" name="datenschutz" placeholder="Beschreiben Sie die Art der Daten und eventuelle Datenschutz-Anforderungen..."></textarea>
+                    <div class="examples">
+                        • Personenbezogene Daten (Namen, E-Mail-Adressen, Kundendaten)<br>
+                        • Vertrauliche Geschäftsdaten<br>
+                        • Zahlungsinformationen<br>
+                        • Nur technische/anonyme Daten
+                    </div>
+                </div>
+            </div>
+
+            <div class="submit-section">
+                <button type="submit" class="btn btn-primary" id="submitBtn">
+                    Prozessanalyse generieren
+                </button>
+            </div>
+        </form>
+
+        <!-- Loading State -->
+        <div class="loading" id="loadingState" style="display: none;">
+            <div class="spinner"></div>
+            <p>KI analysiert Ihre Angaben und erstellt den Prozess...</p>
+        </div>
+
+        <!-- Results Container -->
+        <div class="results-container" id="resultsContainer">
+            <div class="result-card">
+                <h2>Ihre Prozessanalyse</h2>
+                <div id="analysisContent"></div>
+            </div>
+
+            <div class="result-card">
+                <h2>Prozessvisualisierung</h2>
+                <div class="mermaid" id="mermaidDiagram"></div>
+            </div>
+
+            <div class="result-card">
+                <h2>Empfohlene n8n Implementierung</h2>
+                <div id="implementationContent"></div>
+            </div>
+
+            <div class="export-actions">
+                <button class="btn btn-success" onclick="exportMarkdown()">Markdown Export</button>
+                <button class="btn btn-success" onclick="exportHTML()">HTML Export</button>
+                <button class="btn btn-success" onclick="exportPDF()">PDF Export</button>
+                <button class="btn btn-secondary" onclick="startNew()">Neuer Prozess</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let processData = {};
+
+        // Form submission
+        document.getElementById('surveyForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // Collect form data
+            processData = {
+                titel: document.getElementById('titel').value,
+                beschreibung: document.getElementById('beschreibung').value,
+                ziel: document.getElementById('ziel').value,
+                trigger: document.getElementById('trigger').value,
+                systeme: document.getElementById('systeme').value,
+                ablauf: document.getElementById('ablauf').value,
+                bedingungen: document.getElementById('bedingungen').value,
+                output: document.getElementById('output').value,
+                datenschutz: document.getElementById('datenschutz').value
+            };
+
+            // Show loading
+            document.getElementById('surveyForm').style.display = 'none';
+            document.getElementById('loadingState').style.display = 'block';
+
+            // Call AI for process mapping
+            await generateAIProcessMapping();
+
+            // Generate and display results
+            generateResults();
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('resultsContainer').classList.add('active');
+        });
+
+        // Helper function to check if a condition leads to workflow end
+        function checkIfEndsWorkflow(yesAction, noAction, originalText) {
+            const lowerYes = yesAction.toLowerCase();
+            const lowerNo = noAction.toLowerCase();
+            const lowerOriginal = originalText.toLowerCase();
+
+            // Keywords that indicate workflow end
+            const endKeywords = [
+                'nicht speichern',
+                'nicht erstellen',
+                'nicht anlegen',
+                'nicht weiterleiten',
+                'nicht verarbeiten',
+                'überspringen',
+                'ignorieren',
+                'abbrechen',
+                'beenden',
+                'stoppen',
+                'nicht doppelt'
+            ];
+
+            // Check if any end keyword is in the actions or original text
+            for (const keyword of endKeywords) {
+                if (lowerYes.includes(keyword) || lowerNo.includes(keyword) || lowerOriginal.includes(keyword)) {
+                    // If the negative action is in yesAction, workflow ends on YES
+                    // If the negative action is in noAction, workflow ends on NO
+                    return true;
+                }
+            }
+
+            // Check for explicit "wird nicht" patterns
+            if (lowerOriginal.includes('wird nicht') || lowerOriginal.includes('werden nicht')) {
+                return true;
+            }
+
+            return false;
+        }
+
+        // Function to extract conditions from all process data fields
+        function extractConditionsFromProcessData() {
+            const conditions = [];
+
+            // Combine all relevant text fields
+            const allText = [
+                processData.beschreibung || '',
+                processData.ablauf || '',
+                processData.bedingungen || '',
+                processData.ziel || ''
+            ].join(' ');
+
+            // Split text into sentences
+            const sentences = allText.split(/[.\n;]+/).filter(s => s.trim());
+
+            sentences.forEach(sentence => {
+                const s = sentence.trim();
+                const lowerS = s.toLowerCase();
+
+                // Check for explicit conditions (wenn/if)
+                if (lowerS.includes('wenn') || lowerS.includes('if') || lowerS.includes('falls')) {
+                    let condition = '';
+                    let yesAction = 'Aktion ausführen';
+                    let noAction = 'Weiter';
+
+                    // Extract condition
+                    if (lowerS.includes('wenn')) {
+                        condition = s.replace(/^.*?wenn\s+/i, '');
+                    } else if (lowerS.includes('falls')) {
+                        condition = s.replace(/^.*?falls\s+/i, '');
+                    } else if (lowerS.includes('if')) {
+                        condition = s.replace(/^.*?if\s+/i, '');
+                    }
+
+                    // Check for DANN/THEN
+                    if (lowerS.includes('dann') || lowerS.includes('then')) {
+                        const splitDann = condition.split(/\s+dann\s+|\s+then\s+/i);
+                        condition = splitDann[0].trim();
+                        if (splitDann[1]) {
+                            yesAction = splitDann[1].trim();
+                        }
+                    }
+
+                    // Check for SONST/ELSE
+                    if (lowerS.includes('sonst') || lowerS.includes('else')) {
+                        const splitSonst = yesAction.split(/\s+sonst\s+|\s+else\s+/i);
+                        yesAction = splitSonst[0].trim();
+                        if (splitSonst[1]) {
+                            noAction = splitSonst[1].trim();
+                        }
+                    }
+
+                    // Add condition if valid
+                    if (condition && condition.length > 3) {
+                        // Check if the condition leads to workflow end
+                        const endsWorkflow = checkIfEndsWorkflow(yesAction, noAction, s);
+
+                        conditions.push({
+                            condition: condition,
+                            yesAction: yesAction,
+                            noAction: noAction,
+                            endsWorkflow: endsWorkflow
+                        });
+                    }
+                }
+                // Check for implicit conditions (nur bei, außer, ohne)
+                else if (lowerS.includes('nur bei') || lowerS.includes('nur wenn') ||
+                         lowerS.includes('außer') || lowerS.includes('ohne')) {
+                    let condition = s.trim();
+
+                    // Try to extract the condition part
+                    if (lowerS.includes('nur bei')) {
+                        const parts = s.split(/nur bei/i);
+                        condition = parts[1] ? parts[1].trim() : condition;
+                    } else if (lowerS.includes('nur wenn')) {
+                        const parts = s.split(/nur wenn/i);
+                        condition = parts[1] ? parts[1].trim() : condition;
+                    } else if (lowerS.includes('außer')) {
+                        const parts = s.split(/außer/i);
+                        condition = parts[1] ? 'Nicht: ' + parts[1].trim() : condition;
+                    } else if (lowerS.includes('ohne')) {
+                        const parts = s.split(/ohne/i);
+                        condition = parts[1] ? 'Ohne: ' + parts[1].trim() : condition;
+                    }
+
+                    if (condition && condition.length > 3) {
+                        conditions.push({
+                            condition: condition,
+                            yesAction: 'Fortfahren',
+                            noAction: 'Überspringen',
+                            endsWorkflow: true // "Überspringen" typically ends the workflow
+                        });
+                    }
+                }
+                // Check for validation patterns (prüfen, validieren, checken)
+                else if (lowerS.includes('prüfen') || lowerS.includes('validieren') ||
+                         lowerS.includes('checken') || lowerS.includes('check')) {
+                    // Extract what is being checked
+                    const checkMatch = s.match(/(prüfen|validieren|checken|check)\s+(.+)/i);
+                    if (checkMatch && checkMatch[2]) {
+                        conditions.push({
+                            condition: checkMatch[2].trim(),
+                            yesAction: 'Validierung erfolgreich',
+                            noAction: 'Fehler behandeln',
+                            endsWorkflow: false // Validation errors might be handled differently
+                        });
+                    }
+                }
+            });
+
+            return conditions;
+        }
+
+        // AI Process Mapping Function
+        async function generateAIProcessMapping() {
+            // Construct detailed prompt for AI
+            const prompt = `Du bist ein Experte für Prozessautomatisierung und n8n Workflow-Design.
+
+Analysiere den folgenden Automatisierungsprozess und erstelle eine detaillierte Prozessdokumentation:
+
+## Input-Daten
+
+**Titel:** ${processData.titel}
+
+**Beschreibung:** ${processData.beschreibung}
+
+**Ziel/Nutzen:** ${processData.ziel}
+
+**Auslöser/Trigger:** ${processData.trigger}
+
+**Beteiligte Systeme:** ${processData.systeme || 'Keine spezifischen Systeme angegeben'}
+
+**Ablauf/Schritte:**
+${processData.ablauf}
+
+**Bedingungen/Entscheidungen:** ${processData.bedingungen || 'Keine spezifischen Bedingungen angegeben'}
+
+**Erwartetes Ergebnis/Output:** ${processData.output}
+
+**Datenschutz:** ${processData.datenschutz || 'Keine Angaben'}
+
+---
+
+## Aufgabe
+
+Erstelle eine umfassende Prozessanalyse mit folgenden Komponenten:
+
+### 1. MERMAID_DIAGRAM (BPMN-konform)
+Generiere ein detailliertes, BPMN-konformes Mermaid-Flowchart:
+
+BPMN-Elemente:
+- Start Event: START((Trigger-Text)) mit Style fill:#90EE90
+- Tasks: TASK1[Task-Beschreibung] mit Style fill:#B0C4DE,rx:10,ry:10
+- Exclusive Gateways (XOR): GW1{Bedingung?} mit Style fill:#FFE4B5
+- End Events: END((Ende-Grund)) mit Style fill:#FFB6C1,stroke-width:4px
+
+KRITISCHE REGELN für Bedingungen:
+
+1. Negative Bedingungen (z.B. "Kontakt bereits existiert?"):
+   - JA-Pfad → END Event (Workflow endet, z.B. "nicht speichern")
+   - NEIN-Pfad → Weiter zum nächsten Schritt
+
+2. Positive Bedingungen (z.B. "Ist Neukunde?"):
+   - JA-Pfad → Weiter
+   - NEIN-Pfad → END Event (oder Alternative)
+
+3. Mehrere End-Events: Erstelle für jeden Abbruch-Grund ein eigenes End Event mit beschreibendem Label
+
+4. KEINE Merge-Gateways nach End-Events: End Events beenden den Workflow sofort
+
+5. Sequentielle Filterung: Bei mehreren Bedingungen werden diese nacheinander als Filter durchlaufen
+
+Beispiel-Struktur:
+START((Trigger)) --> TASK1[Erste Verarbeitung]
+TASK1 --> GW1{Bedingung 1?}
+GW1 -->|Ja| END1((Grund 1))
+GW1 -->|Nein| GW2{Bedingung 2?}
+GW2 -->|Ja| END2((Grund 2))
+GW2 -->|Nein| TASK2[Hauptverarbeitung]
+TASK2 --> END((Erfolg))
+
+Wichtig:
+- Verwende graph TD Syntax
+- Kurze, klare deutsche Labels (max 35 Zeichen)
+- Verwende IMMER Doppelpfeile: --> (NICHT --->, NICHT ==>)
+- Style-Definitionen mit "style" Statements, NICHT mit ::: inline syntax
+- Format: style NODEID fill:#COLOR,stroke:#COLOR,stroke-width:2px
+- KEINE Backticks oder Code-Tags im Output, nur reiner Mermaid-Code
+- KEINE classDef Statements, nur direkte style Statements
+
+### 2. N8N_NODES
+Liste spezifische n8n Nodes auf, die für diesen Prozess empfohlen werden:
+- Für jeden Node: Name, Zweck, Konfigurationshinweise
+- Berücksichtige die genannten Systeme
+- Berücksichtige Trigger-Typ
+- Berücksichtige Datenverarbeitung
+- Empfehle Error-Handling Nodes
+
+### 3. IMPLEMENTATION_STEPS
+Konkrete Implementierungsschritte in der richtigen Reihenfolge:
+- Vorbereitung (Credentials, Zugänge)
+- Workflow-Aufbau
+- Testing
+- Fehlerbehandlung
+- Go-Live
+
+### 4. CONDITIONS_EXTRACTION
+**WICHTIG**: Analysiere den gesamten Text (Ablauf, Bedingungen, Beschreibung) und identifiziere ALLE Entscheidungspunkte:
+- Explizite Bedingungen (wenn...dann, if...then)
+- Implizite Bedingungen (z.B. "nur bei...", "außer wenn...", "falls...")
+- Validierungen und Prüfungen
+- Filterregeln
+
+**KRITISCH - Workflow-Ende-Logik:**
+Bei negativen Bedingungen führt der alternative Pfad oft zum Workflow-Ende:
+- "nicht speichern" → Workflow endet
+- "nicht erstellen" → Workflow endet
+- "überspringen" → Workflow endet
+- "nicht weiterleiten" → Workflow endet
+
+Für jede identifizierte Bedingung:
+- condition: Die zu prüfende Bedingung (kurz und klar)
+- yesAction: Was passiert, wenn die Bedingung erfüllt ist
+- noAction: Was passiert, wenn die Bedingung nicht erfüllt ist
+- endsWorkflow: true wenn noAction den Workflow beendet, false wenn weitergemacht wird
+
+### 5. RISKS_AND_CONSIDERATIONS
+Identifiziere potenzielle Probleme:
+- Technische Risiken
+- Datenschutz-Aspekte (besonders wenn DSGVO-relevant)
+- Performance-Überlegungen
+- Fehlerquellen
+
+### 6. OPTIMIZATION_SUGGESTIONS
+Verbesserungsvorschläge:
+- Effizienzsteigerungen
+- Best Practices
+- Skalierbarkeit
+
+---
+
+Antworte im folgenden JSON-Format:
+
+{
+  "mermaidDiagram": "graph TD\\n    A[Start]...",
+  "conditions": [
+    {
+      "condition": "Kurze Beschreibung der Bedingung",
+      "yesAction": "Aktion bei Ja",
+      "noAction": "Aktion bei Nein",
+      "endsWorkflow": false
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Node Name",
+      "purpose": "Zweck",
+      "config": "Konfigurationshinweise"
+    }
+  ],
+  "implementationSteps": [
+    "Schritt 1",
+    "Schritt 2"
+  ],
+  "risks": [
+    "Risiko 1",
+    "Risiko 2"
+  ],
+  "optimizations": [
+    "Optimierung 1",
+    "Optimierung 2"
+  ],
+  "gdprNotes": "DSGVO-spezifische Hinweise falls relevant"
+}`;
+
+            try {
+                // PRIMARY: Try Claude API first
+                const CLAUDE_API_KEY = 'YOUR_CLAUDE_API_KEY_HERE'; // Get your key at: https://console.anthropic.com/
+
+                let aiResponse = null;
+                let usedAPI = 'none';
+
+                // Try Claude API
+                if (CLAUDE_API_KEY && CLAUDE_API_KEY !== 'YOUR_CLAUDE_API_KEY_HERE') {
+                    try {
+                        console.log('Attempting to use Claude API...');
+                        const claudeResponse = await fetch('https://api.anthropic.com/v1/messages', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-api-key': CLAUDE_API_KEY,
+                                'anthropic-version': '2023-06-01'
+                            },
+                            body: JSON.stringify({
+                                model: 'claude-3-5-sonnet-20241022',
+                                max_tokens: 4000,
+                                messages: [{
+                                    role: 'user',
+                                    content: prompt
+                                }]
+                            })
+                        });
+
+                        if (claudeResponse.ok) {
+                            const data = await claudeResponse.json();
+                            aiResponse = JSON.parse(data.content[0].text);
+                            usedAPI = 'Claude';
+                            console.log('✅ Claude API successful');
+                        } else {
+                            console.warn('Claude API failed:', await claudeResponse.text());
+                        }
+                    } catch (claudeError) {
+                        console.warn('Claude API error:', claudeError);
+                    }
+                }
+
+                // FALLBACK: Try OpenAI if Claude failed
+                if (!aiResponse) {
+                    try {
+                        console.log('Attempting to use OpenAI API as fallback...');
+                        const OPENAI_API_KEY = 'YOUR_OPENAI_API_KEY_HERE'; // Get your key at: https://platform.openai.com/api-keys
+
+                        const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${OPENAI_API_KEY}`
+                            },
+                            body: JSON.stringify({
+                                model: 'gpt-4o',
+                                messages: [{
+                                    role: 'user',
+                                    content: prompt
+                                }],
+                                response_format: { type: "json_object" }
+                            })
+                        });
+
+                        if (openaiResponse.ok) {
+                            const data = await openaiResponse.json();
+                            aiResponse = JSON.parse(data.choices[0].message.content);
+                            usedAPI = 'OpenAI';
+                            console.log('✅ OpenAI API successful (fallback)');
+                        } else {
+                            console.warn('OpenAI API failed:', await openaiResponse.text());
+                        }
+                    } catch (openaiError) {
+                        console.warn('OpenAI API error:', openaiError);
+                    }
+                }
+
+                // If AI succeeded, use AI response
+                if (aiResponse) {
+                    processData.aiAnalysis = aiResponse;
+                    processData.aiAnalysis.usedAPI = usedAPI;
+                    console.log(`Using AI-generated analysis from ${usedAPI}`);
+                } else {
+                    // MANUAL FALLBACK: Generate basic structure if no AI available
+                    console.log('No AI available, using manual fallback...');
+                    const extractedConditions = extractConditionsFromProcessData();
+
+                    processData.aiAnalysis = {
+                        usedAPI: 'Manual Fallback',
+                        conditions: extractedConditions,
+                        nodes: [
+                            {
+                                name: "Trigger Node",
+                                purpose: `Basierend auf: ${processData.trigger}`,
+                                config: "Entsprechende Trigger-Konfiguration vornehmen"
+                            },
+                            {
+                                name: "Processing Nodes",
+                                purpose: "Datenverarbeitung und Logik",
+                                config: "IF/Switch Nodes für Bedingungen, Set/Code Nodes für Transformationen"
+                            },
+                            {
+                                name: "Output Node",
+                                purpose: `Ziel: ${processData.output}`,
+                                config: "Entsprechende Integration konfigurieren"
+                            }
+                        ],
+                        implementationSteps: [
+                            "n8n Workspace einrichten",
+                            `Credentials konfigurieren für: ${processData.systeme}`,
+                            "Workflow nach Ablauf aufbauen",
+                            "Mit Testdaten testen",
+                            "Error-Handling implementieren",
+                            "Produktiv schalten"
+                        ],
+                        risks: processData.datenschutz ? [
+                            "Datenschutz: " + processData.datenschutz,
+                            "DSGVO-Compliance sicherstellen",
+                            "Daten-Zugriffe protokollieren"
+                        ] : [
+                            "Error-Handling prüfen",
+                            "Skalierbarkeit berücksichtigen"
+                        ],
+                        optimizations: [
+                            "Batch-Processing für höhere Effizienz",
+                            "Caching wo möglich einsetzen",
+                            "Monitoring und Alerting einrichten"
+                        ],
+                        gdprNotes: processData.datenschutz || ""
+                    };
+                }
+
+            } catch (error) {
+                console.error('Critical error in AI processing:', error);
+                // Emergency fallback
+                const extractedConditions = extractConditionsFromProcessData();
+                processData.aiAnalysis = {
+                    usedAPI: 'Emergency Fallback',
+                    conditions: extractedConditions,
+                    nodes: [],
+                    implementationSteps: [],
+                    risks: [],
+                    optimizations: [],
+                    gdprNotes: ""
+                };
+            }
+        }
+
+        function generateResults() {
+            // Generate data protection warning if needed
+            const dataProtectionNote = processData.datenschutz ? `
+                <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 1.5rem; border-radius: 8px; margin: 2rem 0;">
+                    <h4 style="margin-top: 0; color: #856404;">Datenschutz-Hinweis</h4>
+                    <p style="margin-bottom: 0; color: #856404;"><strong>Datenart:</strong> ${processData.datenschutz}</p>
+                    <p style="margin-top: 0.5rem; margin-bottom: 0; font-size: 0.875rem; color: #856404;">
+                        <em>Bitte stellen Sie sicher, dass alle DSGVO-Anforderungen erfüllt werden, wenn personenbezogene Daten verarbeitet werden.</em>
+                    </p>
+                </div>
+            ` : '';
+
+            // Generate analysis content
+            const analysis = `
+                <h3>Prozessübersicht</h3>
+                <div class="info-badge">Automatisierung</div>
+                <p><strong>Titel:</strong> ${processData.titel}</p>
+                <p><strong>Beschreibung:</strong> ${processData.beschreibung}</p>
+
+                <h3>Zielsetzung</h3>
+                <p>${processData.ziel}</p>
+
+                <h3>Auslöser</h3>
+                <p>${processData.trigger}</p>
+
+                <h3>Beteiligte Systeme</h3>
+                <p>${processData.systeme || 'Keine spezifischen Systeme angegeben'}</p>
+
+                <h3>Prozessablauf</h3>
+                <p style="white-space: pre-line;">${processData.ablauf}</p>
+
+                <h3>Bedingungen & Entscheidungen</h3>
+                <p style="white-space: pre-line;">${processData.bedingungen || 'Keine spezifischen Bedingungen definiert'}</p>
+
+                <h3>Erwartetes Ergebnis</h3>
+                <p>${processData.output}</p>
+
+                ${dataProtectionNote}
+            `;
+
+            document.getElementById('analysisContent').innerHTML = analysis;
+
+            // Generate mermaid diagram from AI analysis
+            const mermaidCode = processData.aiAnalysis?.mermaidDiagram || generateMermaidDiagram();
+
+            // Debug: Log the mermaid code
+            console.log('=== MERMAID DIAGRAM ===');
+            console.log(mermaidCode);
+            console.log('======================');
+
+            // Validate and clean mermaid code
+            let cleanedMermaidCode = mermaidCode;
+
+            // Remove any markdown code blocks if present
+            cleanedMermaidCode = cleanedMermaidCode.replace(/```mermaid\n?/g, '').replace(/```\n?/g, '');
+
+            // Fix common mermaid syntax issues
+            // Replace long arrows with standard arrows
+            cleanedMermaidCode = cleanedMermaidCode.replace(/--->/g, '-->');
+            cleanedMermaidCode = cleanedMermaidCode.replace(/==>/g, '-->');
+
+            // Fix inline class syntax: remove :::classname from connection lines
+            cleanedMermaidCode = cleanedMermaidCode.replace(/\]:::(\w+)/g, ']');
+            cleanedMermaidCode = cleanedMermaidCode.replace(/\):::(\w+)/g, ')');
+            cleanedMermaidCode = cleanedMermaidCode.replace(/\}:::(\w+)/g, '}');
+
+            // Ensure it starts with graph TD
+            if (!cleanedMermaidCode.trim().startsWith('graph')) {
+                cleanedMermaidCode = 'graph TD\n' + cleanedMermaidCode;
+            }
+
+            try {
+                document.getElementById('mermaidDiagram').innerHTML = cleanedMermaidCode;
+                mermaid.run({ querySelector: '#mermaidDiagram' });
+            } catch (mermaidError) {
+                console.error('Mermaid rendering error:', mermaidError);
+                // Show error in UI
+                document.getElementById('mermaidDiagram').innerHTML = `
+                    <div style="padding: 2rem; background: #fee; border: 2px solid #c00; border-radius: 8px;">
+                        <h3 style="color: #c00;">BPMN-Diagramm Fehler</h3>
+                        <p><strong>Fehler:</strong> ${mermaidError.message}</p>
+                        <details style="margin-top: 1rem;">
+                            <summary style="cursor: pointer; font-weight: bold;">Generierter Mermaid-Code anzeigen</summary>
+                            <pre style="background: #f5f5f5; padding: 1rem; overflow: auto; margin-top: 0.5rem;">${cleanedMermaidCode}</pre>
+                        </details>
+                        <p style="margin-top: 1rem; font-size: 0.875rem;">
+                            <strong>Tipp:</strong> Öffnen Sie die Browser-Console (F12) für mehr Details.
+                        </p>
+                    </div>
+                `;
+            }
+
+            // Generate implementation suggestions from AI
+            const implementation = generateImplementation();
+            document.getElementById('implementationContent').innerHTML = implementation;
+        }
+
+        function generateMermaidDiagram() {
+            // PRIORITY: Use AI-generated diagram if available
+            if (processData.aiAnalysis?.mermaidDiagram &&
+                processData.aiAnalysis.mermaidDiagram.trim().length > 0 &&
+                processData.aiAnalysis.mermaidDiagram !== '') {
+                console.log('Using AI-generated BPMN diagram');
+                return processData.aiAnalysis.mermaidDiagram;
+            }
+
+            // FALLBACK: Generate diagram manually if no AI diagram available
+            console.log('Generating BPMN diagram manually (fallback)');
+
+            // Helper function to truncate text for diagram nodes
+            const truncate = (text, maxLength) => {
+                if (!text) return '';
+                text = text.replace(/\n/g, ' ').trim();
+                return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
+            };
+
+            // Helper function to extract conditions from text
+            const extractConditions = (text) => {
+                if (!text) return [];
+                const conditions = [];
+
+                // Split text into sentences (by period, semicolon, or newline)
+                const sentences = text.split(/[.\n;]+/).filter(s => s.trim());
+
+                sentences.forEach(sentence => {
+                    const s = sentence.trim();
+                    const lowerS = s.toLowerCase();
+
+                    // Check if this sentence contains a condition keyword
+                    if (lowerS.includes('wenn') || lowerS.includes('if')) {
+                        let condition = '';
+                        let yesAction = 'Aktion ausführen';
+                        let noAction = 'Alternative Aktion';
+
+                        // Extract condition (after wenn/if)
+                        if (lowerS.includes('wenn')) {
+                            condition = s.replace(/^.*?wenn\s+/i, '');
+                        } else if (lowerS.includes('if')) {
+                            condition = s.replace(/^.*?if\s+/i, '');
+                        }
+
+                        // Check for DANN/THEN
+                        if (lowerS.includes('dann') || lowerS.includes('then')) {
+                            const splitDann = condition.split(/\s+dann\s+|\s+then\s+/i);
+                            condition = splitDann[0].trim();
+                            if (splitDann[1]) {
+                                yesAction = splitDann[1].trim();
+                            }
+                        }
+
+                        // Check for SONST/ELSE
+                        if (lowerS.includes('sonst') || lowerS.includes('else')) {
+                            const splitSonst = yesAction.split(/\s+sonst\s+|\s+else\s+/i);
+                            yesAction = splitSonst[0].trim();
+                            if (splitSonst[1]) {
+                                noAction = splitSonst[1].trim();
+                            }
+                        }
+
+                        // Add the condition
+                        if (condition) {
+                            conditions.push({
+                                condition: condition,
+                                yesAction: yesAction,
+                                noAction: noAction
+                            });
+                        }
+                    }
+                });
+
+                return conditions;
+            };
+
+            // BPMN-compliant diagram
+            let diagram = 'graph TD\n';
+
+            // BPMN Start Event (circle) - Trigger
+            const triggerText = truncate(processData.trigger, 40);
+            diagram += `    START((${triggerText}))\n`;
+            diagram += `    style START fill:#90EE90,stroke:#333,stroke-width:2px\n`;
+
+            // Parse steps from ablauf
+            const ablaufLines = processData.ablauf.split('\n').filter(line => line.trim());
+            const tasks = [];
+
+            ablaufLines.forEach((line, index) => {
+                if (line.toUpperCase().includes('WENN') || line.toUpperCase().includes('IF')) {
+                    // This is a condition, we'll handle it separately
+                } else if (!line.toUpperCase().includes('DANN') && !line.toUpperCase().includes('SONST')) {
+                    const taskText = truncate(line.replace(/^[-•*\d.]\s*/, ''), 35);
+                    if (taskText) {
+                        tasks.push({
+                            id: `TASK${tasks.length + 1}`,
+                            text: taskText
+                        });
+                    }
+                }
+            });
+
+            // BPMN Tasks (rounded rectangles) - ensure we have at least basic tasks
+            if (tasks.length === 0) {
+                tasks.push({ id: 'TASK1', text: 'Daten empfangen' });
+                tasks.push({ id: 'TASK2', text: 'Verarbeitung' });
+            }
+
+            // Connect start to first task
+            diagram += `    START --> ${tasks[0].id}\n`;
+            diagram += `    ${tasks[0].id}[${tasks[0].text}]\n`;
+            diagram += `    style ${tasks[0].id} fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10\n`;
+
+            // Connect intermediate tasks
+            let lastTaskId = tasks[0].id;
+            for (let i = 1; i < tasks.length && i < 3; i++) {
+                diagram += `    ${lastTaskId} --> ${tasks[i].id}\n`;
+                diagram += `    ${tasks[i].id}[${tasks[i].text}]\n`;
+                diagram += `    style ${tasks[i].id} fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10\n`;
+                lastTaskId = tasks[i].id;
+            }
+
+            // Use AI-extracted conditions if available, otherwise extract from text
+            let conditions = [];
+            if (processData.aiAnalysis?.conditions && processData.aiAnalysis.conditions.length > 0) {
+                // Use AI/intelligently extracted conditions
+                conditions = processData.aiAnalysis.conditions;
+            } else {
+                // Fallback: Extract from text
+                const allConditionsText = (processData.bedingungen || '') + ' ' + (processData.ablauf || '');
+                conditions = extractConditions(allConditionsText);
+            }
+
+            // BPMN Gateways - Create gateway for each condition
+            if (conditions.length > 0) {
+                conditions.forEach((cond, index) => {
+                    const gwId = `GW${index + 1}`;
+                    const endId = `END_${index + 1}`;
+
+                    const conditionText = truncate(cond.condition, 30);
+
+                    // Check if this is a negative condition (e.g., "wird nicht gespeichert")
+                    const condLower = cond.condition.toLowerCase();
+                    const yesActionLower = cond.yesAction.toLowerCase();
+                    const noActionLower = cond.noAction.toLowerCase();
+
+                    // Determine if this is a negative condition
+                    const isNegativeCondition = condLower.includes('nicht') ||
+                                                yesActionLower.includes('nicht') ||
+                                                condLower.includes('bereits') ||
+                                                condLower.includes('schon') ||
+                                                condLower.includes('existiert');
+
+                    // Create gateway
+                    diagram += `    ${lastTaskId} --> ${gwId}\n`;
+                    diagram += `    ${gwId}{${conditionText}?}\n`;
+                    diagram += `    style ${gwId} fill:#FFE4B5,stroke:#333,stroke-width:3px\n`;
+
+                    const endsWorkflow = cond.endsWorkflow === true;
+
+                    if (endsWorkflow) {
+                        if (isNegativeCondition) {
+                            // For negative conditions: YES ends, NO continues
+                            // Example: "Kontakt bereits existiert?" → YES = end, NO = continue
+                            const endLabel = truncate(cond.yesAction, 25);
+                            diagram += `    ${gwId} -->|Ja| ${endId}((${endLabel}))\n`;
+                            diagram += `    style ${endId} fill:#FFB6C1,stroke:#333,stroke-width:4px\n`;
+
+                            // NO branch continues to next step
+                            const continueId = `CONT${index + 1}`;
+                            diagram += `    ${gwId} -->|Nein| ${continueId}[Weiter]\n`;
+                            diagram += `    style ${continueId} fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10\n`;
+
+                            lastTaskId = continueId;
+                        } else {
+                            // For positive conditions: NO ends, YES continues
+                            const yesAction = truncate(cond.yesAction, 28);
+                            diagram += `    ${gwId} -->|Ja| CONT${index + 1}[${yesAction}]\n`;
+                            diagram += `    style CONT${index + 1} fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10\n`;
+
+                            const endLabel = truncate(cond.noAction, 25);
+                            diagram += `    ${gwId} -->|Nein| ${endId}((${endLabel}))\n`;
+                            diagram += `    style ${endId} fill:#FFB6C1,stroke:#333,stroke-width:4px\n`;
+
+                            lastTaskId = `CONT${index + 1}`;
+                        }
+                    } else {
+                        // Normal flow: both branches continue (no early termination)
+                        const yesAction = truncate(cond.yesAction, 28);
+                        const noAction = truncate(cond.noAction, 28);
+
+                        diagram += `    ${gwId} -->|Ja| YES${index + 1}[${yesAction}]\n`;
+                        diagram += `    style YES${index + 1} fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10\n`;
+
+                        diagram += `    ${gwId} -->|Nein| NO${index + 1}[${noAction}]\n`;
+                        diagram += `    style NO${index + 1} fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10\n`;
+
+                        // Merge
+                        const mergeId = `MERGE${index + 1}`;
+                        diagram += `    YES${index + 1} --> ${mergeId}\n`;
+                        diagram += `    NO${index + 1} --> ${mergeId}\n`;
+                        diagram += `    ${mergeId}{+}\n`;
+                        diagram += `    style ${mergeId} fill:#FFE4B5,stroke:#333,stroke-width:3px\n`;
+
+                        lastTaskId = mergeId;
+                    }
+                });
+            }
+
+            // BPMN Task - Output/Result
+            const outputText = truncate(processData.output, 35);
+            diagram += `    ${lastTaskId} --> TASK_OUT[${outputText}]\n`;
+            diagram += `    style TASK_OUT fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10\n`;
+
+            // BPMN End Event (thick circle)
+            diagram += `    TASK_OUT --> END((Ende))\n`;
+            diagram += `    style END fill:#FFB6C1,stroke:#333,stroke-width:4px\n`;
+
+            return diagram;
+        }
+
+        function generateImplementation() {
+            const aiAnalysis = processData.aiAnalysis;
+
+            // Generate n8n nodes section
+            let nodesHtml = '<h3>Empfohlene n8n Nodes</h3>';
+            if (aiAnalysis?.nodes && aiAnalysis.nodes.length > 0) {
+                aiAnalysis.nodes.forEach((node, index) => {
+                    nodesHtml += `
+                        <div style="background: var(--surface-light); padding: 1.5rem; border-radius: 8px; margin: 1rem 0;">
+                            <h4>${index + 1}. ${node.name}</h4>
+                            <p><strong>Zweck:</strong> ${node.purpose}</p>
+                            <p><strong>Konfiguration:</strong> ${node.config}</p>
+                        </div>
+                    `;
+                });
+            }
+
+            // Generate implementation steps
+            let stepsHtml = '<h3>Implementierungsschritte</h3><ol>';
+            if (aiAnalysis?.implementationSteps && aiAnalysis.implementationSteps.length > 0) {
+                aiAnalysis.implementationSteps.forEach(step => {
+                    stepsHtml += `<li>${step}</li>`;
+                });
+            } else {
+                stepsHtml += `
+                    <li>n8n Workspace einrichten</li>
+                    <li>Credentials konfigurieren</li>
+                    <li>Workflow aufbauen</li>
+                    <li>Testen</li>
+                    <li>Produktiv schalten</li>
+                `;
+            }
+            stepsHtml += '</ol>';
+
+            // Generate risks section
+            let risksHtml = '';
+            if (aiAnalysis?.risks && aiAnalysis.risks.length > 0) {
+                risksHtml = '<h3>Risiken & Überlegungen</h3><ul>';
+                aiAnalysis.risks.forEach(risk => {
+                    risksHtml += `<li>${risk}</li>`;
+                });
+                risksHtml += '</ul>';
+            }
+
+            // Generate optimizations section
+            let optimizationsHtml = '';
+            if (aiAnalysis?.optimizations && aiAnalysis.optimizations.length > 0) {
+                optimizationsHtml = '<h3>Optimierungsvorschläge</h3><ul>';
+                aiAnalysis.optimizations.forEach(opt => {
+                    optimizationsHtml += `<li>${opt}</li>`;
+                });
+                optimizationsHtml += '</ul>';
+            }
+
+            return nodesHtml + stepsHtml + risksHtml + optimizationsHtml;
+        }
+
+        function exportMarkdown() {
+            let md = `# ${processData.titel}\n\n`;
+            md += `## Beschreibung\n${processData.beschreibung}\n\n`;
+            md += `## Ziel\n${processData.ziel}\n\n`;
+            md += `## Trigger\n${processData.trigger}\n\n`;
+            md += `## Beteiligte Systeme\n${processData.systeme}\n\n`;
+            md += `## Ablauf\n${processData.ablauf}\n\n`;
+            if (processData.bedingungen) {
+                md += `## Bedingungen & Entscheidungen\n${processData.bedingungen}\n\n`;
+            }
+            md += `## Output\n${processData.output}\n\n`;
+            if (processData.datenschutz) {
+                md += `## Datenschutz\n${processData.datenschutz}\n\n`;
+                md += `> **Hinweis:** Bitte DSGVO-Anforderungen prüfen wenn personenbezogene Daten verarbeitet werden.\n\n`;
+            }
+            md += `## Prozessdiagramm\n\`\`\`mermaid\n${generateMermaidDiagram()}\`\`\`\n`;
+
+            download(md, `prozess_${processData.titel.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.md`, 'text/markdown');
+        }
+
+        function exportHTML() {
+            const scriptTag = String.fromCharCode(60) + 'script';
+            const closeScript = String.fromCharCode(60) + '/script' + String.fromCharCode(62);
+
+            const content = `<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>${processData.titel}</title>
+    ${scriptTag} src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js">${closeScript}
+    <style>
+        body { font-family: system-ui; max-width: 900px; margin: 40px auto; padding: 20px; }
+        h1, h2, h3 { color: #0E53BB; }
+        .mermaid { background: #f8f9fa; padding: 2rem; border-radius: 12px; margin: 2rem 0; }
+    </style>
+</head>
+<body>
+    <h1>${processData.titel}</h1>
+    ${document.getElementById('analysisContent').innerHTML}
+    <h2>Prozessdiagramm</h2>
+    <div class="mermaid">${generateMermaidDiagram()}</div>
+    ${document.getElementById('implementationContent').innerHTML}
+    ${scriptTag}>mermaid.initialize({startOnLoad:true});${closeScript}
+</body>
+</html>`;
+
+            download(content, `prozess_${processData.titel.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.html`, 'text/html');
+        }
+
+        async function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            let yPosition = 20;
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const margin = 20;
+            const maxWidth = pageWidth - 2 * margin;
+
+            // Title
+            doc.setFontSize(20);
+            doc.setFont(undefined, 'bold');
+            doc.text(processData.titel, margin, yPosition);
+            yPosition += 15;
+
+            // Helper function to add section
+            const addSection = (title, content) => {
+                // Check if we need a new page
+                if (yPosition > 270) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text(title, margin, yPosition);
+                yPosition += 8;
+
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                const lines = doc.splitTextToSize(content, maxWidth);
+                lines.forEach(line => {
+                    if (yPosition > 280) {
+                        doc.addPage();
+                        yPosition = 20;
+                    }
+                    doc.text(line, margin, yPosition);
+                    yPosition += 6;
+                });
+                yPosition += 5;
+            };
+
+            // Add sections
+            addSection('Beschreibung', processData.beschreibung);
+            addSection('Ziel', processData.ziel);
+            addSection('Trigger', processData.trigger);
+            addSection('Beteiligte Systeme', processData.systeme || 'Keine spezifischen Systeme angegeben');
+            addSection('Ablauf', processData.ablauf);
+            if (processData.bedingungen) {
+                addSection('Bedingungen & Entscheidungen', processData.bedingungen);
+            }
+            addSection('Output', processData.output);
+
+            if (processData.datenschutz) {
+                addSection('Datenschutz', processData.datenschutz);
+
+                // Add DSGVO warning
+                if (yPosition > 260) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+                doc.setFillColor(255, 243, 205);
+                doc.rect(margin, yPosition, maxWidth, 20, 'F');
+                doc.setFontSize(9);
+                doc.setTextColor(133, 100, 4);
+                doc.text('HINWEIS: Bitte DSGVO-Anforderungen prüfen wenn personenbezogene Daten verarbeitet werden.', margin + 2, yPosition + 7, { maxWidth: maxWidth - 4 });
+                doc.setTextColor(0, 0, 0);
+                yPosition += 25;
+            }
+
+            // Add BPMN Diagram
+            try {
+                const mermaidElement = document.getElementById('mermaidDiagram');
+                if (mermaidElement) {
+                    // Add new page for diagram
+                    doc.addPage();
+                    yPosition = 20;
+
+                    doc.setFontSize(14);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('BPMN Prozessmodell', margin, yPosition);
+                    yPosition += 10;
+
+                    // Capture the mermaid diagram as canvas
+                    const canvas = await html2canvas(mermaidElement, {
+                        backgroundColor: '#f8f9fa',
+                        scale: 2
+                    });
+
+                    // Convert canvas to image
+                    const imgData = canvas.toDataURL('image/png');
+
+                    // Calculate dimensions to fit the page
+                    const imgWidth = maxWidth;
+                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+                    // Check if image fits on current page, otherwise adjust
+                    if (yPosition + imgHeight > 280) {
+                        // Scale down if too large
+                        const availableHeight = 250;
+                        const scaledWidth = (canvas.width * availableHeight) / canvas.height;
+                        doc.addImage(imgData, 'PNG', margin, yPosition, scaledWidth, availableHeight);
+                        yPosition += availableHeight + 10;
+                    } else {
+                        doc.addImage(imgData, 'PNG', margin, yPosition, imgWidth, imgHeight);
+                        yPosition += imgHeight + 10;
+                    }
+                }
+            } catch (error) {
+                console.error('Fehler beim Hinzufügen des Diagramms zur PDF:', error);
+                // Continue without diagram if there's an error
+            }
+
+            // Add implementation steps if available
+            if (processData.aiAnalysis?.implementationSteps && processData.aiAnalysis.implementationSteps.length > 0) {
+                // Check if we need a new page
+                if (yPosition > 250) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('Implementierungsschritte', margin, yPosition);
+                yPosition += 8;
+
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                processData.aiAnalysis.implementationSteps.forEach((step, index) => {
+                    if (yPosition > 280) {
+                        doc.addPage();
+                        yPosition = 20;
+                    }
+                    const stepLines = doc.splitTextToSize(`${index + 1}. ${step}`, maxWidth - 5);
+                    stepLines.forEach(line => {
+                        doc.text(line, margin, yPosition);
+                        yPosition += 6;
+                    });
+                });
+                yPosition += 5;
+            }
+
+            // Add risks and considerations if available
+            if (processData.aiAnalysis?.risks && processData.aiAnalysis.risks.length > 0) {
+                // Check if we need a new page
+                if (yPosition > 250) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('Risiken & Überlegungen', margin, yPosition);
+                yPosition += 8;
+
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                processData.aiAnalysis.risks.forEach((risk) => {
+                    if (yPosition > 280) {
+                        doc.addPage();
+                        yPosition = 20;
+                    }
+                    const riskLines = doc.splitTextToSize(`• ${risk}`, maxWidth - 5);
+                    riskLines.forEach(line => {
+                        doc.text(line, margin, yPosition);
+                        yPosition += 6;
+                    });
+                });
+                yPosition += 5;
+            }
+
+            // Add optimization suggestions if available
+            if (processData.aiAnalysis?.optimizations && processData.aiAnalysis.optimizations.length > 0) {
+                // Check if we need a new page
+                if (yPosition > 250) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('Optimierungsvorschläge', margin, yPosition);
+                yPosition += 8;
+
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                processData.aiAnalysis.optimizations.forEach((opt) => {
+                    if (yPosition > 280) {
+                        doc.addPage();
+                        yPosition = 20;
+                    }
+                    const optLines = doc.splitTextToSize(`• ${opt}`, maxWidth - 5);
+                    optLines.forEach(line => {
+                        doc.text(line, margin, yPosition);
+                        yPosition += 6;
+                    });
+                });
+            }
+
+            // Save PDF
+            doc.save(`prozess_${processData.titel.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.pdf`);
+        }
+
+        function download(content, filename, type) {
+            const blob = new Blob([content], { type: type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function startNew() {
+            if (confirm('Neuen Prozess beginnen? Aktuelle Daten gehen verloren.')) {
+                location.reload();
+            }
+        }
+
+        mermaid.initialize({ startOnLoad: false, theme: 'default' });
+    </script>
+</body>
+</html>

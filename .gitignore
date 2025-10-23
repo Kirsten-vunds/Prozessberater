@@ -1,0 +1,13 @@
+# API Keys (nie committen!)
+config.js
+.env
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+
+# Logs
+*.log

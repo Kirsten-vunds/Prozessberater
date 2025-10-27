@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mermaid Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .mermaid { background: #f5f5f5; padding: 20px; margin: 20px 0; }
+        .test { margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <h1>Mermaid Syntax Test</h1>
+
+    <div class="test">
+        <h2>Test 1: Simple Valid Diagram</h2>
+        <div class="mermaid">
+graph TD
+    START((Start))
+    PROCESS[Verarbeitung]
+    END((Ende))
+    START --> PROCESS
+    PROCESS --> END
+    style START fill:#90EE90,stroke:#333,stroke-width:2px
+    style PROCESS fill:#B0C4DE,stroke:#333,stroke-width:2px
+    style END fill:#FFB6C1,stroke:#333,stroke-width:4px
+        </div>
+    </div>
+
+    <div class="test">
+        <h2>Test 2: Diagram with Gateway</h2>
+        <div class="mermaid">
+graph TD
+    START((Start))
+    TASK1[Erste Aufgabe]
+    GW1{Bedingung?}
+    TASK2[Ja-Pfad]
+    TASK3[Nein-Pfad]
+    END((Ende))
+    START --> TASK1
+    TASK1 --> GW1
+    GW1 -->|Ja| TASK2
+    GW1 -->|Nein| TASK3
+    TASK2 --> END
+    TASK3 --> END
+    style START fill:#90EE90,stroke:#333,stroke-width:2px
+    style TASK1 fill:#B0C4DE,stroke:#333,stroke-width:2px
+    style GW1 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style TASK2 fill:#B0C4DE,stroke:#333,stroke-width:2px
+    style TASK3 fill:#B0C4DE,stroke:#333,stroke-width:2px
+    style END fill:#FFB6C1,stroke:#333,stroke-width:4px
+        </div>
+    </div>
+
+    <div class="test">
+        <h2>Test 3: Diagram with Merge Gateway</h2>
+        <div class="mermaid">
+graph TD
+    START((Start))
+    GW1{Split}
+    TASK1[Path A]
+    TASK2[Path B]
+    MERGE{Zusammenführen}
+    END((Ende))
+    START --> GW1
+    GW1 -->|A| TASK1
+    GW1 -->|B| TASK2
+    TASK1 --> MERGE
+    TASK2 --> MERGE
+    MERGE --> END
+    style START fill:#90EE90,stroke:#333,stroke-width:2px
+    style GW1 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style TASK1 fill:#B0C4DE,stroke:#333,stroke-width:2px
+    style TASK2 fill:#B0C4DE,stroke:#333,stroke-width:2px
+    style MERGE fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style END fill:#FFB6C1,stroke:#333,stroke-width:4px
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+
+        // Test after load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const diagrams = document.querySelectorAll('.mermaid');
+                let allSuccess = true;
+                diagrams.forEach((el, i) => {
+                    if (el.getAttribute('data-processed')) {
+                        console.log(`✅ Test ${i+1} rendered successfully`);
+                    } else {
+                        console.error(`❌ Test ${i+1} failed to render`);
+                        allSuccess = false;
+                    }
+                });
+
+                if (allSuccess) {
+                    console.log('🎉 All tests passed!');
+                } else {
+                    console.error('⚠️ Some tests failed');
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

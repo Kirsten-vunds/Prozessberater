@@ -1059,15 +1059,28 @@ Antworte im folgenden JSON-Format:
             cleanedMermaidCode = cleanedMermaidCode.replace(/\{\s*\}/g, '{?}');
             cleanedMermaidCode = cleanedMermaidCode.replace(/\{\+\}/g, '{Merge}');
 
-            // Escape problematic characters in node labels
+            // Remove problematic characters from node labels
             cleanedMermaidCode = cleanedMermaidCode.split('\n').map(line => {
-                // Don't process style lines
+                // Don't process style lines or graph declaration
                 if (line.trim().startsWith('style') || line.trim().startsWith('graph')) {
                     return line;
                 }
-                // Quote labels that contain special characters but aren't already quoted
-                line = line.replace(/\[([^\]"]*["'(),:;!?][^\]"]*)\]/g, '["$1"]');
-                line = line.replace(/\(([^\)"]*["'(),:;!?][^\)"]*)\)/g, '("$1")');
+                // Remove problematic characters from labels but keep the brackets
+                // Match [label] and replace content
+                line = line.replace(/\[([^\]]+)\]/g, (match, label) => {
+                    const cleaned = label.replace(/["]/g, '').replace(/[{}]/g, '');
+                    return `[${cleaned}]`;
+                });
+                // Match ((label)) and replace content
+                line = line.replace(/\(\(([^)]+)\)\)/g, (match, label) => {
+                    const cleaned = label.replace(/["]/g, '').replace(/[{}]/g, '');
+                    return `((${cleaned}))`;
+                });
+                // Match {label} and replace content
+                line = line.replace(/\{([^}]+)\}/g, (match, label) => {
+                    const cleaned = label.replace(/["]/g, '');
+                    return `{${cleaned}}`;
+                });
                 return line;
             }).join('\n');
 
@@ -1079,8 +1092,26 @@ Antworte im folgenden JSON-Format:
                 cleanedMermaidCode = 'graph TD\n' + cleanedMermaidCode;
             }
 
+            // Final validation - check for common syntax errors
+            const hasInvalidSyntax =
+                cleanedMermaidCode.includes(':::') || // inline class syntax
+                /\{\s*\}/.test(cleanedMermaidCode) || // empty diamonds
+                cleanedMermaidCode.includes('--->') || // triple arrows
+                cleanedMermaidCode.includes('==>'); // double arrows
+
+            if (hasInvalidSyntax) {
+                console.warn('Invalid syntax detected in mermaid code, using fallback');
+                throw new Error('Invalid mermaid syntax detected');
+            }
+
             try {
-                document.getElementById('mermaidDiagram').innerHTML = cleanedMermaidCode;
+                // Clear the element first
+                const mermaidElement = document.getElementById('mermaidDiagram');
+                mermaidElement.className = 'mermaid';
+                mermaidElement.removeAttribute('data-processed');
+                mermaidElement.innerHTML = cleanedMermaidCode;
+
+                // Force re-render
                 mermaid.run({ querySelector: '#mermaidDiagram' });
             } catch (mermaidError) {
                 console.error('Mermaid rendering error:', mermaidError);
@@ -1088,12 +1119,9 @@ Antworte im folgenden JSON-Format:
 
                 // Try to create a simple fallback diagram
                 try {
-                    // Sanitize trigger text for mermaid
-                    const sanitizeTrigger = (text) => {
-                        return text.substring(0, 30).replace(/[()[\]{}"|]/g, '').trim();
-                    };
+                    // Use ultra-simple diagram without any user input
                     const simpleDiagram = `graph TD
-    START((Start: ${sanitizeTrigger(processData.trigger)}))
+    START((Start))
     PROCESS[Verarbeitung]
     END((Ende))
     START --> PROCESS
@@ -1102,7 +1130,10 @@ Antworte im folgenden JSON-Format:
     style PROCESS fill:#B0C4DE,stroke:#333,stroke-width:2px
     style END fill:#FFB6C1,stroke:#333,stroke-width:4px`;
 
-                    document.getElementById('mermaidDiagram').innerHTML = simpleDiagram;
+                    const mermaidElement = document.getElementById('mermaidDiagram');
+                    mermaidElement.className = 'mermaid';
+                    mermaidElement.removeAttribute('data-processed');
+                    mermaidElement.innerHTML = simpleDiagram;
                     mermaid.run({ querySelector: '#mermaidDiagram' });
 
                     // Show warning that simplified diagram is shown

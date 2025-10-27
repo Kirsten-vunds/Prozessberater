@@ -742,11 +742,15 @@ TASK2 --> END((Erfolg))
 Wichtig:
 - Verwende graph TD Syntax
 - Kurze, klare deutsche Labels (max 35 Zeichen)
-- Verwende IMMER Doppelpfeile: --> (NICHT --->, NICHT ==>)
+- Verwende IMMER Doppelpfeile: --> (NICHT --->, NICHT ==>, NICHT --->)
 - Style-Definitionen mit "style" Statements, NICHT mit ::: inline syntax
 - Format: style NODEID fill:#COLOR,stroke:#COLOR,stroke-width:2px
 - KEINE Backticks oder Code-Tags im Output, nur reiner Mermaid-Code
 - KEINE classDef Statements, nur direkte style Statements
+- Diamant-Knoten MÜSSEN Text enthalten: {Text?} NICHT {}
+- Keine Sonderzeichen in Knoten-IDs (nur Buchstaben, Zahlen, Unterstriche)
+- Escape Anführungszeichen in Labels oder verwende einfache Anführungszeichen
+- Jede Zeile muss valide Mermaid-Syntax sein
 
 ### 2. N8N_NODES
 Liste spezifische n8n Nodes auf, die für diesen Prozess empfohlen werden:
@@ -835,7 +839,8 @@ Antworte im folgenden JSON-Format:
 
             try {
                 // PRIMARY: Try Claude API first
-                const CLAUDE_API_KEY = 'YOUR_CLAUDE_API_KEY_HERE'; // Get your key at: https://console.anthropic.com/
+                // TODO: Replace with your actual API key or use environment variables
+                const CLAUDE_API_KEY = '';
 
                 let aiResponse = null;
                 let usedAPI = 'none';
@@ -878,7 +883,8 @@ Antworte im folgenden JSON-Format:
                 if (!aiResponse) {
                     try {
                         console.log('Attempting to use OpenAI API as fallback...');
-                        const OPENAI_API_KEY = 'YOUR_OPENAI_API_KEY_HERE'; // Get your key at: https://platform.openai.com/api-keys
+                        // TODO: Replace with your actual API key or use environment variables
+                        const OPENAI_API_KEY = '';
 
                         const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
                             method: 'POST',
@@ -1046,6 +1052,28 @@ Antworte im folgenden JSON-Format:
             cleanedMermaidCode = cleanedMermaidCode.replace(/\):::(\w+)/g, ')');
             cleanedMermaidCode = cleanedMermaidCode.replace(/\}:::(\w+)/g, '}');
 
+            // Remove classDef statements (use style instead)
+            cleanedMermaidCode = cleanedMermaidCode.replace(/^\s*classDef\s+.+$/gm, '');
+
+            // Fix empty diamond nodes (must have text)
+            cleanedMermaidCode = cleanedMermaidCode.replace(/\{\s*\}/g, '{?}');
+            cleanedMermaidCode = cleanedMermaidCode.replace(/\{\+\}/g, '{Merge}');
+
+            // Escape problematic characters in node labels
+            cleanedMermaidCode = cleanedMermaidCode.split('\n').map(line => {
+                // Don't process style lines
+                if (line.trim().startsWith('style') || line.trim().startsWith('graph')) {
+                    return line;
+                }
+                // Quote labels that contain special characters but aren't already quoted
+                line = line.replace(/\[([^\]"]*["'(),:;!?][^\]"]*)\]/g, '["$1"]');
+                line = line.replace(/\(([^\)"]*["'(),:;!?][^\)"]*)\)/g, '("$1")');
+                return line;
+            }).join('\n');
+
+            // Remove empty lines
+            cleanedMermaidCode = cleanedMermaidCode.split('\n').filter(line => line.trim()).join('\n');
+
             // Ensure it starts with graph TD
             if (!cleanedMermaidCode.trim().startsWith('graph')) {
                 cleanedMermaidCode = 'graph TD\n' + cleanedMermaidCode;
@@ -1056,20 +1084,48 @@ Antworte im folgenden JSON-Format:
                 mermaid.run({ querySelector: '#mermaidDiagram' });
             } catch (mermaidError) {
                 console.error('Mermaid rendering error:', mermaidError);
-                // Show error in UI
-                document.getElementById('mermaidDiagram').innerHTML = `
-                    <div style="padding: 2rem; background: #fee; border: 2px solid #c00; border-radius: 8px;">
-                        <h3 style="color: #c00;">BPMN-Diagramm Fehler</h3>
-                        <p><strong>Fehler:</strong> ${mermaidError.message}</p>
-                        <details style="margin-top: 1rem;">
-                            <summary style="cursor: pointer; font-weight: bold;">Generierter Mermaid-Code anzeigen</summary>
-                            <pre style="background: #f5f5f5; padding: 1rem; overflow: auto; margin-top: 0.5rem;">${cleanedMermaidCode}</pre>
-                        </details>
-                        <p style="margin-top: 1rem; font-size: 0.875rem;">
-                            <strong>Tipp:</strong> Öffnen Sie die Browser-Console (F12) für mehr Details.
-                        </p>
-                    </div>
-                `;
+                console.error('Failed mermaid code:', cleanedMermaidCode);
+
+                // Try to create a simple fallback diagram
+                try {
+                    // Sanitize trigger text for mermaid
+                    const sanitizeTrigger = (text) => {
+                        return text.substring(0, 30).replace(/[()[\]{}"|]/g, '').trim();
+                    };
+                    const simpleDiagram = `graph TD
+    START((Start: ${sanitizeTrigger(processData.trigger)}))
+    PROCESS[Verarbeitung]
+    END((Ende))
+    START --> PROCESS
+    PROCESS --> END
+    style START fill:#90EE90,stroke:#333,stroke-width:2px
+    style PROCESS fill:#B0C4DE,stroke:#333,stroke-width:2px
+    style END fill:#FFB6C1,stroke:#333,stroke-width:4px`;
+
+                    document.getElementById('mermaidDiagram').innerHTML = simpleDiagram;
+                    mermaid.run({ querySelector: '#mermaidDiagram' });
+
+                    // Show warning that simplified diagram is shown
+                    const warningDiv = document.createElement('div');
+                    warningDiv.style.cssText = 'background: #fff3cd; border-left: 4px solid #ffc107; padding: 1rem; margin-top: 1rem; border-radius: 4px;';
+                    warningDiv.innerHTML = '<strong>Hinweis:</strong> Es wurde ein vereinfachtes Diagramm erstellt, da das detaillierte Diagramm nicht gerendert werden konnte.';
+                    document.getElementById('mermaidDiagram').parentNode.insertBefore(warningDiv, document.getElementById('mermaidDiagram').nextSibling);
+                } catch (fallbackError) {
+                    // Last resort: show error message
+                    document.getElementById('mermaidDiagram').innerHTML = `
+                        <div style="padding: 2rem; background: #fee; border: 2px solid #c00; border-radius: 8px;">
+                            <h3 style="color: #c00;">BPMN-Diagramm Fehler</h3>
+                            <p><strong>Fehler:</strong> ${mermaidError.message}</p>
+                            <details style="margin-top: 1rem;">
+                                <summary style="cursor: pointer; font-weight: bold;">Generierter Mermaid-Code anzeigen</summary>
+                                <pre style="background: #f5f5f5; padding: 1rem; overflow: auto; margin-top: 0.5rem;">${cleanedMermaidCode}</pre>
+                            </details>
+                            <p style="margin-top: 1rem; font-size: 0.875rem;">
+                                <strong>Tipp:</strong> Öffnen Sie die Browser-Console (F12) für mehr Details.
+                            </p>
+                        </div>
+                    `;
+                }
             }
 
             // Generate implementation suggestions from AI
@@ -1089,10 +1145,15 @@ Antworte im folgenden JSON-Format:
             // FALLBACK: Generate diagram manually if no AI diagram available
             console.log('Generating BPMN diagram manually (fallback)');
 
-            // Helper function to truncate text for diagram nodes
+            // Helper function to truncate and sanitize text for diagram nodes
             const truncate = (text, maxLength) => {
                 if (!text) return '';
+                // Remove newlines and trim
                 text = text.replace(/\n/g, ' ').trim();
+                // Remove or escape problematic characters for mermaid
+                text = text.replace(/["]/g, "'"); // Replace double quotes with single quotes
+                text = text.replace(/[[\]{}]/g, ''); // Remove brackets and braces
+                // Truncate if needed
                 return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
             };
 
@@ -1278,7 +1339,7 @@ Antworte im folgenden JSON-Format:
                         const mergeId = `MERGE${index + 1}`;
                         diagram += `    YES${index + 1} --> ${mergeId}\n`;
                         diagram += `    NO${index + 1} --> ${mergeId}\n`;
-                        diagram += `    ${mergeId}{+}\n`;
+                        diagram += `    ${mergeId}{Zusammenführen}\n`;
                         diagram += `    style ${mergeId} fill:#FFE4B5,stroke:#333,stroke-width:3px\n`;
 
                         lastTaskId = mergeId;

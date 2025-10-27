@@ -730,16 +730,34 @@ KRITISCHE REGELN für Bedingungen:
 
 5. Sequentielle Filterung: Bei mehreren Bedingungen werden diese nacheinander als Filter durchlaufen
 
-Beispiel-Struktur:
+Beispiel-Struktur für MEHRERE sequentielle Gateways:
 START((Trigger)) --> TASK1[Erste Verarbeitung]
 TASK1 --> GW1{Bedingung 1?}
 GW1 -->|Ja| END1((Grund 1))
 GW1 -->|Nein| GW2{Bedingung 2?}
 GW2 -->|Ja| END2((Grund 2))
-GW2 -->|Nein| TASK2[Hauptverarbeitung]
-TASK2 --> END((Erfolg))
+GW2 -->|Nein| GW3{Bedingung 3?}
+GW3 -->|Ja| TASK2[Aktion A]
+GW3 -->|Nein| TASK3[Aktion B]
+TASK2 --> MERGE1{Zusammenführen}
+TASK3 --> MERGE1
+MERGE1 --> TASK4[Weitere Verarbeitung]
+TASK4 --> END((Erfolg))
 
-Wichtig:
+style START fill:#90EE90,stroke:#333,stroke-width:2px
+style TASK1 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+style GW1 fill:#FFE4B5,stroke:#333,stroke-width:3px
+style GW2 fill:#FFE4B5,stroke:#333,stroke-width:3px
+style GW3 fill:#FFE4B5,stroke:#333,stroke-width:3px
+style END1 fill:#FFB6C1,stroke:#333,stroke-width:4px
+style END2 fill:#FFB6C1,stroke:#333,stroke-width:4px
+style TASK2 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+style TASK3 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+style MERGE1 fill:#FFE4B5,stroke:#333,stroke-width:3px
+style TASK4 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+style END fill:#FFB6C1,stroke:#333,stroke-width:4px
+
+Wichtig - STRIKTE Syntax-Regeln:
 - Verwende graph TD Syntax
 - Kurze, klare deutsche Labels (max 35 Zeichen)
 - Verwende IMMER Doppelpfeile: --> (NICHT --->, NICHT ==>, NICHT --->)
@@ -749,8 +767,17 @@ Wichtig:
 - KEINE classDef Statements, nur direkte style Statements
 - Diamant-Knoten MÜSSEN Text enthalten: {Text?} NICHT {}
 - Keine Sonderzeichen in Knoten-IDs (nur Buchstaben, Zahlen, Unterstriche)
-- Escape Anführungszeichen in Labels oder verwende einfache Anführungszeichen
+- KEINE Anführungszeichen in Labels
 - Jede Zeile muss valide Mermaid-Syntax sein
+
+KRITISCH für MEHRERE Gateways:
+- Jedes Gateway braucht eine eindeutige ID (GW1, GW2, GW3, ...)
+- Jedes End-Event braucht eine eindeutige ID (END1, END2, END3, ...)
+- Jede Merge-Gateway braucht eine eindeutige ID (MERGE1, MERGE2, ...)
+- Sequentielle Gateways: GW1 -->|Nein| GW2, GW2 -->|Nein| GW3, etc.
+- NIE zwei Knoten mit derselben ID!
+- Alle Knoten-IDs müssen vor ihrer Verwendung definiert werden
+- Merge-Gateways müssen wie normale Gateways definiert werden: MERGE1{Zusammenführen}
 
 ### 2. N8N_NODES
 Liste spezifische n8n Nodes auf, die für diesen Prozess empfohlen werden:

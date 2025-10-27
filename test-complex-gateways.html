@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Complex Multi-Gateway Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 1200px; margin: 0 auto; }
+        .mermaid { background: #f5f5f5; padding: 20px; margin: 20px 0; border-radius: 8px; }
+        .test { margin: 30px 0; border: 2px solid #ddd; padding: 20px; border-radius: 8px; }
+        .test h2 { margin-top: 0; color: #333; }
+        .success { border-color: #4CAF50; background: #f1f8f4; }
+        .error { border-color: #f44336; background: #fef1f0; }
+        pre { background: #333; color: #fff; padding: 15px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Complex Multi-Gateway Mermaid Test</h1>
+    <p>Testing verschiedene komplexe Gateway-Szenarien für BPMN-Diagramme</p>
+
+    <div class="test" id="test1">
+        <h2>Test 1: Sequentielle Filterung (3 Gateways hintereinander)</h2>
+        <p>Simuliert mehrere Validierungsschritte, die nacheinander geprüft werden.</p>
+        <div class="mermaid">
+graph TD
+    START((Kontakt erhalten))
+    CHECK1[Daten validieren]
+    GW1{Bereits vorhanden?}
+    END1((Nicht speichern))
+    GW2{Email gültig?}
+    END2((Fehler: Ungültig))
+    GW3{Neukunde?}
+    TASK1[Als Neukunde anlegen]
+    TASK2[Bestandskunde aktualisieren]
+    MERGE1{Zusammenführen}
+    SAVE[In CRM speichern]
+    END((Gespeichert))
+
+    START --> CHECK1
+    CHECK1 --> GW1
+    GW1 -->|Ja| END1
+    GW1 -->|Nein| GW2
+    GW2 -->|Nein| END2
+    GW2 -->|Ja| GW3
+    GW3 -->|Ja| TASK1
+    GW3 -->|Nein| TASK2
+    TASK1 --> MERGE1
+    TASK2 --> MERGE1
+    MERGE1 --> SAVE
+    SAVE --> END
+
+    style START fill:#90EE90,stroke:#333,stroke-width:2px
+    style CHECK1 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style GW1 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style GW2 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style GW3 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style END1 fill:#FFB6C1,stroke:#333,stroke-width:4px
+    style END2 fill:#FFB6C1,stroke:#333,stroke-width:4px
+    style TASK1 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style TASK2 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style MERGE1 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style SAVE fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style END fill:#FFB6C1,stroke:#333,stroke-width:4px
+        </div>
+    </div>
+
+    <div class="test" id="test2">
+        <h2>Test 2: Parallele Prüfungen mit mehreren Gateways</h2>
+        <p>Verschiedene Bedingungen führen zu unterschiedlichen Verarbeitungspfaden.</p>
+        <div class="mermaid">
+graph TD
+    START((Bestellung eingang))
+    CHECK[Bestellung prüfen]
+    GW1{Betrag über 1000 Euro?}
+    GW2{VIP-Kunde?}
+    GW3{Lagerbestand OK?}
+    APPROVE1[Manager-Freigabe]
+    APPROVE2[Auto-Freigabe]
+    TASK1[Standard-Versand]
+    TASK2[Express-Versand]
+    ORDER[Nachbestellen]
+    MERGE1{Zusammenführen}
+    MERGE2{Zusammenführen}
+    SHIP[Versenden]
+    END((Abgeschlossen))
+
+    START --> CHECK
+    CHECK --> GW1
+    GW1 -->|Ja| APPROVE1
+    GW1 -->|Nein| APPROVE2
+    APPROVE1 --> MERGE1
+    APPROVE2 --> MERGE1
+    MERGE1 --> GW2
+    GW2 -->|Ja| TASK2
+    GW2 -->|Nein| TASK1
+    TASK1 --> MERGE2
+    TASK2 --> MERGE2
+    MERGE2 --> GW3
+    GW3 -->|Ja| SHIP
+    GW3 -->|Nein| ORDER
+    ORDER --> SHIP
+    SHIP --> END
+
+    style START fill:#90EE90,stroke:#333,stroke-width:2px
+    style CHECK fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style GW1 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style GW2 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style GW3 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style APPROVE1 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style APPROVE2 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style TASK1 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style TASK2 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style ORDER fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style MERGE1 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style MERGE2 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style SHIP fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style END fill:#FFB6C1,stroke:#333,stroke-width:4px
+        </div>
+    </div>
+
+    <div class="test" id="test3">
+        <h2>Test 3: Verschachtelte Gateways (5 Gateways)</h2>
+        <p>Komplexer Workflow mit vielen Entscheidungspunkten.</p>
+        <div class="mermaid">
+graph TD
+    START((Ticket erhalten))
+    GW1{Priorität hoch?}
+    GW2{Technisches Problem?}
+    GW3{Kunde bekannt?}
+    GW4{Lösung bekannt?}
+    GW5{Eskalieren?}
+    T1[Sofort bearbeiten]
+    T2[In Queue]
+    T3[An Tech-Team]
+    T4[An Sales-Team]
+    T5[Aus Wissensdatenbank]
+    T6[Neu recherchieren]
+    T7[An Manager]
+    T8[Abschließen]
+    M1{Zusammenführen}
+    M2{Zusammenführen}
+    M3{Zusammenführen}
+    END((Erledigt))
+
+    START --> GW1
+    GW1 -->|Ja| T1
+    GW1 -->|Nein| T2
+    T1 --> M1
+    T2 --> M1
+    M1 --> GW2
+    GW2 -->|Ja| T3
+    GW2 -->|Nein| GW3
+    GW3 -->|Ja| T4
+    GW3 -->|Nein| T3
+    T3 --> M2
+    T4 --> M2
+    M2 --> GW4
+    GW4 -->|Ja| T5
+    GW4 -->|Nein| T6
+    T5 --> M3
+    T6 --> M3
+    M3 --> GW5
+    GW5 -->|Ja| T7
+    GW5 -->|Nein| T8
+    T7 --> END
+    T8 --> END
+
+    style START fill:#90EE90,stroke:#333,stroke-width:2px
+    style GW1 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style GW2 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style GW3 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style GW4 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style GW5 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style M1 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style M2 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style M3 fill:#FFE4B5,stroke:#333,stroke-width:3px
+    style T1 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style T2 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style T3 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style T4 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style T5 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style T6 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style T7 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style T8 fill:#B0C4DE,stroke:#333,stroke-width:2px,rx:10,ry:10
+    style END fill:#FFB6C1,stroke:#333,stroke-width:4px
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const tests = [
+                    { id: 'test1', name: 'Sequentielle Filterung' },
+                    { id: 'test2', name: 'Parallele Prüfungen' },
+                    { id: 'test3', name: 'Verschachtelte Gateways' }
+                ];
+
+                let allSuccess = true;
+                tests.forEach((test) => {
+                    const testEl = document.getElementById(test.id);
+                    const mermaidEl = testEl.querySelector('.mermaid');
+
+                    if (mermaidEl.getAttribute('data-processed')) {
+                        console.log(`✅ ${test.name} - ERFOLGREICH`);
+                        testEl.classList.add('success');
+                    } else {
+                        console.error(`❌ ${test.name} - FEHLER`);
+                        testEl.classList.add('error');
+                        allSuccess = false;
+                    }
+                });
+
+                if (allSuccess) {
+                    console.log('🎉 ALLE TESTS BESTANDEN! Multi-Gateway Support funktioniert.');
+                    document.title = '✅ ' + document.title;
+                } else {
+                    console.error('⚠️ EINIGE TESTS FEHLGESCHLAGEN');
+                    document.title = '❌ ' + document.title;
+                }
+            }, 1500);
+        });
+    </script>
+</body>
+</html>

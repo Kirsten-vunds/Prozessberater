@@ -14,21 +14,27 @@ KI-gestützte Prozessanalyse und BPMN-Modellierung für Workflow-Automatisierung
 
 ## Setup
 
-### 1. API-Keys konfigurieren
+### 1. API-Keys konfigurieren (Optional)
 
-Öffnen Sie `prozessberater.html` und ersetzen Sie die API-Keys:
+⚠️ **Die Anwendung funktioniert auch OHNE API-Keys!** Sie verwendet dann eine intelligente regelbasierte Fallback-Logik.
+
+**Für KI-gestützte Analyse (optional):**
+
+Öffnen Sie `prozessberater.html` und fügen Sie Ihre API-Keys ein:
 
 ```javascript
-// Zeile 835: Claude API Key
-const CLAUDE_API_KEY = 'YOUR_CLAUDE_API_KEY_HERE';
+// Zeile ~870: Claude API Key (empfohlen)
+const CLAUDE_API_KEY = 'sk-ant-...';
 
-// Zeile 878: OpenAI API Key (Fallback)
-const OPENAI_API_KEY = 'YOUR_OPENAI_API_KEY_HERE';
+// Zeile ~914: OpenAI API Key (Fallback)
+const OPENAI_API_KEY = 'sk-...';
 ```
 
 **API-Keys erhalten:**
 - **Claude**: https://console.anthropic.com/
 - **OpenAI**: https://platform.openai.com/api-keys
+
+**🔒 SICHERHEIT**: Commiten Sie NIEMALS API-Keys in Git! Die Keys sollten nur lokal hinzugefügt werden.
 
 ### 2. Lokaler Server
 

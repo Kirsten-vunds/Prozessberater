@@ -7,6 +7,20 @@
     <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        // Fallback: Load mermaid from unpkg if jsdelivr fails
+        window.addEventListener('error', function(e) {
+            if (e.target.src && e.target.src.includes('mermaid')) {
+                console.warn('Primary mermaid CDN failed, loading from unpkg...');
+                const fallbackScript = document.createElement('script');
+                fallbackScript.src = 'https://unpkg.com/mermaid@10/dist/mermaid.min.js';
+                fallbackScript.onerror = function() {
+                    console.error('All mermaid CDN sources failed to load');
+                };
+                document.head.appendChild(fallbackScript);
+            }
+        }, true);
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -515,7 +529,7 @@
             await generateAIProcessMapping();
 
             // Generate and display results
-            generateResults();
+            await generateResults();
             document.getElementById('loadingState').style.display = 'none';
             document.getElementById('resultsContainer').classList.add('active');
         });
@@ -1013,7 +1027,7 @@ Antworte im folgenden JSON-Format:
             }
         }
 
-        function generateResults() {
+        async function generateResults() {
             // Generate data protection warning if needed
             const dataProtectionNote = processData.datenschutz ? `
                 <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 1.5rem; border-radius: 8px; margin: 2rem 0;">
@@ -1095,17 +1109,17 @@ Antworte im folgenden JSON-Format:
                 // Remove problematic characters from labels but keep the brackets
                 // Match [label] and replace content
                 line = line.replace(/\[([^\]]+)\]/g, (match, label) => {
-                    const cleaned = label.replace(/["]/g, '').replace(/[{}]/g, '');
+                    const cleaned = label.replace(/["'`]/g, '').replace(/[{}]/g, '').replace(/[<>]/g, '').replace(/[\\]/g, '');
                     return `[${cleaned}]`;
                 });
                 // Match ((label)) and replace content
                 line = line.replace(/\(\(([^)]+)\)\)/g, (match, label) => {
-                    const cleaned = label.replace(/["]/g, '').replace(/[{}]/g, '');
+                    const cleaned = label.replace(/["'`]/g, '').replace(/[{}]/g, '').replace(/[<>]/g, '').replace(/[\\]/g, '');
                     return `((${cleaned}))`;
                 });
                 // Match {label} and replace content
                 line = line.replace(/\{([^}]+)\}/g, (match, label) => {
-                    const cleaned = label.replace(/["]/g, '');
+                    const cleaned = label.replace(/["'`]/g, '').replace(/[<>]/g, '').replace(/[\\]/g, '');
                     return `{${cleaned}}`;
                 });
                 return line;
@@ -1131,15 +1145,50 @@ Antworte im folgenden JSON-Format:
                 throw new Error('Invalid mermaid syntax detected');
             }
 
-            try {
-                // Clear the element first
-                const mermaidElement = document.getElementById('mermaidDiagram');
-                mermaidElement.className = 'mermaid';
-                mermaidElement.removeAttribute('data-processed');
-                mermaidElement.innerHTML = cleanedMermaidCode;
+            // Function to wait for mermaid to be ready
+            const waitForMermaid = async (maxWait = 10000) => {
+                const startTime = Date.now();
+                let lastLog = 0;
+                while (typeof mermaid === 'undefined' || !mermaid.render) {
+                    const elapsed = Date.now() - startTime;
+                    if (elapsed > maxWait) {
+                        console.error('Mermaid library failed to load after ' + (maxWait/1000) + ' seconds');
+                        console.error('typeof mermaid:', typeof mermaid);
+                        throw new Error('Mermaid library failed to load - check your internet connection or try refreshing the page');
+                    }
+                    // Log every 2 seconds
+                    if (elapsed - lastLog > 2000) {
+                        console.log('Waiting for mermaid library... (' + Math.round(elapsed/1000) + 's)');
+                        lastLog = elapsed;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                }
+                console.log('Mermaid library loaded successfully');
+                return true;
+            };
 
-                // Force re-render
-                mermaid.run({ querySelector: '#mermaidDiagram' });
+            // Function to render mermaid with proper async handling
+            const renderMermaidDiagram = async (code) => {
+                const mermaidElement = document.getElementById('mermaidDiagram');
+
+                try {
+                    // Wait for mermaid to be available
+                    await waitForMermaid();
+
+                    // Use mermaid.render() for more reliable rendering
+                    const id = 'mermaid-' + Date.now();
+                    const { svg } = await mermaid.render(id, code);
+                    mermaidElement.innerHTML = svg;
+                    return true;
+                } catch (error) {
+                    console.error('Mermaid render error:', error);
+                    throw error;
+                }
+            };
+
+            try {
+                // Try to render the main diagram
+                await renderMermaidDiagram(cleanedMermaidCode);
             } catch (mermaidError) {
                 console.error('Mermaid rendering error:', mermaidError);
                 console.error('Failed mermaid code:', cleanedMermaidCode);
@@ -1157,11 +1206,7 @@ Antworte im folgenden JSON-Format:
     style PROCESS fill:#B0C4DE,stroke:#333,stroke-width:2px
     style END fill:#FFB6C1,stroke:#333,stroke-width:4px`;
 
-                    const mermaidElement = document.getElementById('mermaidDiagram');
-                    mermaidElement.className = 'mermaid';
-                    mermaidElement.removeAttribute('data-processed');
-                    mermaidElement.innerHTML = simpleDiagram;
-                    mermaid.run({ querySelector: '#mermaidDiagram' });
+                    await renderMermaidDiagram(simpleDiagram);
 
                     // Show warning that simplified diagram is shown
                     const warningDiv = document.createElement('div');
@@ -1174,13 +1219,25 @@ Antworte im folgenden JSON-Format:
                         <div style="padding: 2rem; background: #fee; border: 2px solid #c00; border-radius: 8px;">
                             <h3 style="color: #c00;">BPMN-Diagramm Fehler</h3>
                             <p><strong>Fehler:</strong> ${mermaidError.message}</p>
+
+                            <div style="background: #fff; padding: 1rem; margin: 1rem 0; border-radius: 4px; border: 1px solid #ddd;">
+                                <h4 style="margin-top: 0;">Lösungsvorschläge:</h4>
+                                <ol style="margin-bottom: 0; padding-left: 1.5rem;">
+                                    <li>Überprüfen Sie Ihre Internetverbindung</li>
+                                    <li>Laden Sie die Seite neu (F5 oder Strg+R)</li>
+                                    <li>Versuchen Sie es in einem anderen Browser</li>
+                                    <li>Deaktivieren Sie Ad-Blocker vorübergehend</li>
+                                    <li>Leeren Sie den Browser-Cache</li>
+                                </ol>
+                            </div>
+
                             <details style="margin-top: 1rem;">
-                                <summary style="cursor: pointer; font-weight: bold;">Generierter Mermaid-Code anzeigen</summary>
-                                <pre style="background: #f5f5f5; padding: 1rem; overflow: auto; margin-top: 0.5rem;">${cleanedMermaidCode}</pre>
+                                <summary style="cursor: pointer; font-weight: bold;">Technische Details anzeigen</summary>
+                                <pre style="background: #f5f5f5; padding: 1rem; overflow: auto; margin-top: 0.5rem; font-size: 0.75rem;">${cleanedMermaidCode}</pre>
+                                <p style="font-size: 0.875rem; margin-top: 0.5rem;">
+                                    <strong>Debug-Info:</strong> Öffnen Sie die Browser-Console (F12) für detaillierte Fehlermeldungen.
+                                </p>
                             </details>
-                            <p style="margin-top: 1rem; font-size: 0.875rem;">
-                                <strong>Tipp:</strong> Öffnen Sie die Browser-Console (F12) für mehr Details.
-                            </p>
                         </div>
                     `;
                 }
@@ -1206,11 +1263,18 @@ Antworte im folgenden JSON-Format:
             // Helper function to truncate and sanitize text for diagram nodes
             const truncate = (text, maxLength) => {
                 if (!text) return '';
-                // Remove newlines and trim
-                text = text.replace(/\n/g, ' ').trim();
-                // Remove or escape problematic characters for mermaid
-                text = text.replace(/["]/g, "'"); // Replace double quotes with single quotes
-                text = text.replace(/[[\]{}]/g, ''); // Remove brackets and braces
+                // Remove newlines and multiple spaces
+                text = text.replace(/[\n\r]+/g, ' ').replace(/\s+/g, ' ').trim();
+                // Remove or escape ALL problematic characters for mermaid
+                text = text.replace(/["'`]/g, ''); // Remove quotes and backticks
+                text = text.replace(/[[\]{}()]/g, ''); // Remove all brackets and braces
+                text = text.replace(/[<>]/g, ''); // Remove angle brackets
+                text = text.replace(/[|]/g, ' '); // Replace pipes with spaces
+                text = text.replace(/[:;]/g, ' '); // Replace colons and semicolons
+                text = text.replace(/[#]/g, ''); // Remove hash symbols
+                text = text.replace(/[\\]/g, ''); // Remove backslashes
+                text = text.replace(/-->/g, ' '); // Remove arrow syntax
+                text = text.replace(/\s+/g, ' ').trim(); // Clean up extra spaces again
                 // Truncate if needed
                 return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
             };
@@ -1742,7 +1806,19 @@ Antworte im folgenden JSON-Format:
             }
         }
 
-        mermaid.initialize({ startOnLoad: false, theme: 'default' });
+        // Initialize mermaid after the library is loaded
+        if (typeof mermaid !== 'undefined') {
+            mermaid.initialize({ startOnLoad: false, theme: 'default' });
+        } else {
+            console.error('Mermaid library not loaded yet, waiting...');
+            window.addEventListener('load', function() {
+                if (typeof mermaid !== 'undefined') {
+                    mermaid.initialize({ startOnLoad: false, theme: 'default' });
+                } else {
+                    console.error('Mermaid library failed to load');
+                }
+            });
+        }
     </script>
 </body>
 </html>
